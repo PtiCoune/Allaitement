@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Suivi allaitement</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #fdf4ff 0%, #f0fdf4 100%);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      padding: 16px 0 40px;
+    }
+    #app {
+      max-width: 420px;
+      margin: 0 auto;
+      padding: 0 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .header {
+      display: flex; align-items: center; gap: 12px; padding: 12px 0 4px;
+    }
+    .header-emoji { font-size: 36px; }
+    .title { font-size: 22px; font-weight: 700; color: #581c87; line-height: 1.2; }
+    .subtitle { font-size: 13px; color: #9ca3af; margin-top: 2px; }
+
+    .card {
+      background: #fff; border-radius: 20px; padding: 20px 20px 16px;
+      box-shadow: 0 2px 16px rgba(168,85,247,0.1);
+      display: flex; gap: 16px; align-items: center;
+    }
+    .ring-wrap {
+      position: relative; flex-shrink: 0;
+      width: 108px; height: 108px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .ring-wrap svg { transform: rotate(-90deg); }
+    .ring-label {
+      position: absolute; display: flex; align-items: baseline; gap: 1px;
+    }
+    .ring-count { font-size: 28px; font-weight: 800; color: #581c87; }
+    .ring-total { font-size: 14px; color: #c4b5fd; }
+    .ring-track { transition: stroke-dashoffset 0.5s ease; }
+
+    .progress-info { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+    .progress-title { font-size: 14px; color: #374151; line-height: 1.4; }
+
+    .next-box {
+      background: #faf5ff; border: 1px solid #e9d5ff; border-radius: 10px;
+      padding: 8px 12px; font-size: 13px; color: #6b21a8;
+      display: flex; align-items: flex-start; gap: 8px;
+    }
+    .overdue-box {
+      background: #fff7ed; border: 1px solid #fed7aa; border-radius: 10px;
+      padding: 8px 12px; font-size: 13px; color: #c2410c;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .adjusted-badge {
+      margin-top: 4px; font-size: 11px; color: #7c3aed;
+      background: #ede9fe; border-radius: 6px; padding: 2px 7px; display: inline-block;
+    }
+    .last-info { font-size: 12px; color: #9ca3af; }
+    .manual-tag-inline { color: #a78bfa; font-size: 11px; }
+
+    .btn-row { display: flex; gap: 10px; }
+    .btn-main {
+      background: #a855f7; color: #fff; border: none; border-radius: 16px;
+      padding: 16px 20px; font-size: 16px; font-weight: 700; cursor: pointer;
+      flex: 1; transition: transform 0.15s, background 0.2s;
+      box-shadow: 0 4px 14px rgba(168,85,247,0.35);
+    }
+    .btn-main:hover { background: #9333ea; }
+    .btn-main:active { transform: scale(0.95); }
+    .btn-secondary {
+      background: #fff; color: #7c3aed; border: 2px solid #e9d5ff;
+      border-radius: 16px; padding: 16px; font-size: 14px; font-weight: 700;
+      cursor: pointer; white-space: nowrap; flex-shrink: 0;
+    }
+    .btn-secondary:hover { background: #faf5ff; }
+
+    /* Manual panel */
+    .manual-card {
+      background: #fff; border-radius: 20px; padding: 20px;
+      box-shadow: 0 2px 16px rgba(168,85,247,0.12);
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .manual-title { font-size: 16px; font-weight: 700; color: #581c87; }
+    .manual-desc { font-size: 13px; color: #6b7280; }
+    .time-picker-row {
+      display: flex; align-items: center; gap: 8px; justify-content: center; margin: 4px 0;
+    }
+    .time-input {
+      width: 72px; font-size: 28px; font-weight: 700; color: #581c87;
+      text-align: center; border: 2px solid #e9d5ff; border-radius: 12px;
+      padding: 10px 8px; outline: none; background: #faf5ff;
+    }
+    .time-input:focus { border-color: #a855f7; }
+    .time-sep { font-size: 28px; font-weight: 700; color: #c4b5fd; }
+    .shortcut-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .shortcut-btn {
+      background: #f3e8ff; color: #7c3aed; border: none; border-radius: 20px;
+      padding: 6px 14px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .shortcut-btn:hover { background: #ede9fe; }
+    .error-msg { font-size: 12px; color: #dc2626; background: #fef2f2; border-radius: 8px; padding: 8px 12px; }
+    .success-msg { font-size: 13px; color: #16a34a; background: #f0fdf4; border-radius: 8px; padding: 8px 12px; text-align: center; font-weight: 600; }
+    .manual-btn-row { display: flex; gap: 10px; margin-top: 4px; }
+    .cancel-btn {
+      flex: 1; background: #f3f4f6; color: #6b7280; border: none;
+      border-radius: 12px; padding: 12px; font-size: 14px; font-weight: 600; cursor: pointer;
+    }
+    .confirm-btn {
+      flex: 1; background: #a855f7; color: #fff; border: none;
+      border-radius: 12px; padding: 12px; font-size: 14px; font-weight: 700; cursor: pointer;
+    }
+    .confirm-btn:hover { background: #9333ea; }
+
+    /* Schedule */
+    .schedule-card {
+      background: #fff; border-radius: 20px;
+      box-shadow: 0 2px 16px rgba(168,85,247,0.08); overflow: hidden;
+    }
+    .schedule-toggle {
+      width: 100%; background: none; border: none; padding: 14px 20px;
+      display: flex; justify-content: space-between; align-items: center;
+      cursor: pointer; font-size: 14px; font-weight: 700; color: #581c87;
+    }
+    .chevron { font-size: 12px; color: #c084fc; }
+    .schedule-list { padding: 0 20px 16px; display: flex; flex-direction: column; gap: 8px; }
+    .schedule-note { font-size: 11px; color: #9ca3af; margin-bottom: 4px; line-height: 1.5; }
+    .schedule-row { display: flex; align-items: center; gap: 10px; }
+    .schedule-bullet {
+      width: 24px; height: 24px; border-radius: 50%; background: #f3e8ff; color: #7c3aed;
+      font-size: 11px; font-weight: 800; display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .schedule-time { font-size: 14px; font-weight: 600; color: #374151; flex: 1; }
+    .schedule-tag { font-size: 11px; color: #7c3aed; background: #ede9fe; border-radius: 6px; padding: 2px 7px; }
+
+    /* History */
+    .history-wrap {
+      background: #fff; border-radius: 20px; padding: 16px 20px;
+      box-shadow: 0 2px 16px rgba(168,85,247,0.08); display: flex; flex-direction: column; gap: 12px;
+    }
+    .hist-title { font-size: 15px; font-weight: 700; color: #581c87; }
+    .day-block { display: flex; flex-direction: column; gap: 4px; }
+    .day-label {
+      font-size: 13px; color: #6b7280; font-weight: 600;
+      display: flex; align-items: center; gap: 8px; margin-bottom: 2px; text-transform: capitalize;
+    }
+    .day-count {
+      background: #f3e8ff; color: #7c3aed; border-radius: 8px;
+      padding: 1px 7px; font-size: 12px; font-weight: 700;
+    }
+    .session-row {
+      display: flex; align-items: center; gap: 8px;
+      padding: 4px 0; border-bottom: 1px solid #f9fafb;
+    }
+    .session-dot { color: #c084fc; font-size: 10px; }
+    .session-time { font-size: 14px; color: #374151; flex: 1; }
+    .manual-tag-small {
+      font-size: 10px; color: #a78bfa; background: #f3e8ff; border-radius: 6px; padding: 1px 6px;
+    }
+    .delete-btn {
+      background: none; border: none; color: #d1d5db; cursor: pointer;
+      font-size: 18px; line-height: 1; padding: 0 4px;
+    }
+    .delete-btn:hover { color: #ef4444; }
+
+    .hidden { display: none !important; }
+    .success-green { color: #4ade80; }
+    strong { font-weight: 700; }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <!-- Header -->
+  <div class="header">
+    <span class="header-emoji">🤱</span>
+    <div>
+      <div class="title">Suivi allaitement</div>
+      <div class="subtitle" id="date-label"></div>
+    </div>
+  </div>
+
+  <!-- Progress card -->
+  <div class="card">
+    <div class="ring-wrap">
+      <svg width="108" height="108">
+        <circle cx="54" cy="54" r="44" fill="none" stroke="#f0e6f5" stroke-width="10"/>
+        <circle id="ring-progress" cx="54" cy="54" r="44" fill="none"
+          stroke="#c084fc" stroke-width="10"
+          stroke-dasharray="276.46" stroke-dashoffset="276.46"
+          stroke-linecap="round" class="ring-track"/>
+      </svg>
+      <div class="ring-label">
+        <span class="ring-count" id="ring-count">0</span>
+        <span class="ring-total">/8</span>
+      </div>
+    </div>
+    <div class="progress-info">
+      <div class="progress-title" id="progress-title"></div>
+      <div id="next-box"></div>
+      <div class="last-info" id="last-info"></div>
+    </div>
+  </div>
+
+  <!-- Buttons -->
+  <div class="btn-row">
+    <button class="btn-main" id="btn-now">🤱 J'allaite maintenant</button>
+    <button class="btn-secondary" id="btn-manual-open">🕐 Oubliée ?</button>
+  </div>
+
+  <!-- Manual entry panel -->
+  <div class="manual-card hidden" id="manual-panel">
+    <div class="manual-title">⏮️ Ajouter une tétée passée</div>
+    <div class="manual-desc">À quelle heure as-tu allaité aujourd'hui ?</div>
+    <div class="time-picker-row">
+      <input type="number" class="time-input" id="manual-hour" min="0" max="23" placeholder="HH" />
+      <span class="time-sep">:</span>
+      <input type="number" class="time-input" id="manual-min" min="0" max="59" placeholder="MM" />
+    </div>
+    <div class="shortcut-row" id="shortcut-row"></div>
+    <div class="error-msg hidden" id="manual-error"></div>
+    <div class="success-msg hidden" id="manual-success">✅ Tétée ajoutée !</div>
+    <div class="manual-btn-row">
+      <button class="cancel-btn" id="btn-cancel">Annuler</button>
+      <button class="confirm-btn" id="btn-confirm">Confirmer</button>
+    </div>
+  </div>
+
+  <!-- Schedule -->
+  <div class="schedule-card hidden" id="schedule-card">
+    <button class="schedule-toggle" id="schedule-toggle">
+      <span>📅 Planning ajusté du jour</span>
+      <span class="chevron" id="schedule-chevron">▼</span>
+    </button>
+    <div class="schedule-list hidden" id="schedule-list"></div>
+  </div>
+
+  <!-- History -->
+  <div class="history-wrap hidden" id="history-wrap">
+    <div class="hist-title">Historique</div>
+    <div id="history-list"></div>
+  </div>
+
+</div>
+
+<script>
+const TARGET = 8;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const CIRCUMFERENCE = 2 * Math.PI * 44;
+
+function pad(n) { return String(n).padStart(2, '0'); }
+
+function formatDuration(ms) {
+  if (ms <= 0) return 'maintenant';
+  const totalMin = Math.floor(ms / 60000);
+  const h = Math.floor(totalMin / 60);
+  const m = totalMin % 60;
+  if (h > 0 && m > 0) return `${h}h ${m}min`;
+  if (h > 0) return `${h}h`;
+  return `${m}min`;
+}
+
+function formatTime(date) {
+  return new Date(date).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+}
+
+function formatDateLabel(date) {
+  const now = new Date();
+  const d = new Date(date);
+  const isToday = d.getDate() === now.getDate() && d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+  if (isToday) return "Aujourd'hui";
+  return d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+}
+
+/**
+ * Fenêtre journalière : minuit → minuit.
+ * Jeudi 00h30 compte pour jeudi. Vendredi reset à zéro à minuit.
+ */
+function getCurrentWindow(now) {
+  const winStart = new Date(now);
+  winStart.setHours(0, 0, 0, 0);
+  const winEnd = new Date(winStart.getTime() + DAY_MS);
+
+  const windowSessions = sessions
+    .filter(s => {
+      const t = new Date(s.time);
+      return t >= winStart && t < winEnd;
+    })
+    .sort((a, b) => new Date(a.time) - new Date(b.time));
+
+  return { winStart, winEnd, windowSessions };
+}
+
+const MAX_INTERVAL = 3 * 60 * 60 * 1000; // 3h max entre deux tétées
+
+/**
+ * Calcule le planning avec max 3h entre chaque tétée.
+ * Si du retard a été pris, les intervalles suivants se raccourcissent
+ * pour rattraper — mais ne dépassent jamais 3h.
+ */
+function computeSchedule(windowSessions, winEnd, now) {
+  let remaining = TARGET - windowSessions.length;
+  if (remaining <= 0) return [];
+
+  const schedule = [];
+  let cursor = now.getTime();
+  const winEndMs = winEnd.getTime();
+
+  for (let i = 0; i < remaining; i++) {
+    const msLeft = winEndMs - cursor;
+    const stillToPlace = remaining - i;
+    if (msLeft <= 0) break;
+    const ideal = msLeft / stillToPlace;
+    const interval = Math.min(ideal, MAX_INTERVAL);
+    cursor += interval;
+    schedule.push(new Date(cursor));
+  }
+  return schedule;
+}
+
+// --- State ---
+let sessions = [];
+try {
+  const saved = localStorage.getItem('allaitement_sessions_v2');
+  if (saved) sessions = JSON.parse(saved).map(s => ({...s, time: new Date(s.time)}));
+} catch {}
+
+function save() {
+  try { localStorage.setItem('allaitement_sessions_v2', JSON.stringify(sessions)); } catch {}
+}
+
+
+// --- Render ---
+let scheduleOpen = false;
+
+function render() {
+  const now = new Date();
+  const { winStart, winEnd, windowSessions } = getCurrentWindow(now);
+  const done = windowSessions.length;
+  const remaining = TARGET - done;
+  const lastSession = done > 0 ? windowSessions[done - 1] : null;
+  const schedule = computeSchedule(windowSessions, winEnd, now);
+  const nextFeeding = schedule.length > 0 ? schedule[0] : null;
+  const msUntilNext = nextFeeding ? nextFeeding - now : null;
+  const isOverdue = msUntilNext !== null && msUntilNext < 0;
+  const idealInterval = DAY_MS / TARGET;
+  const adjustedEarlier = msUntilNext !== null && msUntilNext < idealInterval - 60000;
+
+  // Date label
+  document.getElementById('date-label').textContent =
+    now.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+
+  // Ring
+  const progress = Math.min(done / TARGET, 1);
+  const offset = CIRCUMFERENCE * (1 - progress);
+  const ring = document.getElementById('ring-progress');
+  ring.style.strokeDashoffset = offset;
+  ring.setAttribute('stroke', done >= TARGET ? '#7bc67e' : '#c084fc');
+  document.getElementById('ring-count').textContent = done;
+
+  // Progress title
+  const pt = document.getElementById('progress-title');
+  if (done >= TARGET) {
+    pt.innerHTML = '<span class="success-green">✅ Objectif atteint !</span>';
+  } else {
+    pt.innerHTML = `Encore <strong style="color:#a855f7">${remaining} tétée${remaining > 1 ? 's' : ''}</strong> aujourd'hui`;
+  }
+
+  // Next box
+  const nb = document.getElementById('next-box');
+  if (nextFeeding) {
+    if (isOverdue) {
+      nb.className = 'overdue-box';
+      nb.innerHTML = `<span style="font-size:18px">⚠️</span><span>En retard de <strong>${formatDuration(Math.abs(msUntilNext))}</strong></span>`;
+    } else {
+      nb.className = 'next-box';
+      let html = `<span style="font-size:18px">⏱️</span><div><span>Prochaine dans <strong>${formatDuration(msUntilNext)}</strong> <span style="color:#9ca3af">(${formatTime(nextFeeding)})</span></span>`;
+      if (adjustedEarlier) html += `<div class="adjusted-badge">🔄 Avancée pour rattraper le retard</div>`;
+      html += '</div>';
+      nb.innerHTML = html;
+    }
+  } else {
+    nb.innerHTML = '';
+    nb.className = '';
+  }
+
+  // Last info
+  const li = document.getElementById('last-info');
+  if (lastSession) {
+    li.innerHTML = `Dernière à <strong>${formatTime(lastSession.time)}</strong>${lastSession.manual ? ' <span class="manual-tag-inline">· ajoutée manuellement</span>' : ''}`;
+  } else {
+    li.textContent = '';
+  }
+
+  // Schedule
+  const sc = document.getElementById('schedule-card');
+  const sl = document.getElementById('schedule-list');
+  const chev = document.getElementById('schedule-chevron');
+  if (schedule.length > 0) {
+    sc.classList.remove('hidden');
+    chev.textContent = scheduleOpen ? '▲' : '▼';
+    if (scheduleOpen) {
+      sl.classList.remove('hidden');
+      sl.innerHTML = `<div class="schedule-note">Planning de la journée — max 3h entre chaque tétée. Se remet à zéro à minuit.</div>`;
+      schedule.forEach((t, i) => {
+        const msTo = t - now;
+        const tag = msTo < 0 ? 'en retard' : `dans ${formatDuration(msTo)}`;
+        sl.innerHTML += `<div class="schedule-row">
+          <span class="schedule-bullet">${done + i + 1}</span>
+          <span class="schedule-time">${formatTime(t)}</span>
+          <span class="schedule-tag">${tag}</span>
+        </div>`;
+      });
+    } else {
+      sl.classList.add('hidden');
+    }
+  } else {
+    sc.classList.add('hidden');
+  }
+
+  // History — grouped by calendar day for display
+  const hw = document.getElementById('history-wrap');
+  const hl = document.getElementById('history-list');
+  if (sessions.length === 0) {
+    hw.classList.add('hidden');
+  } else {
+    hw.classList.remove('hidden');
+    const grouped = {};
+    sessions.forEach(s => {
+      const key = new Date(s.time).toDateString();
+      if (!grouped[key]) grouped[key] = [];
+      grouped[key].push(s);
+    });
+    const days = Object.keys(grouped).reverse();
+    hl.innerHTML = '';
+    days.forEach(day => {
+      const daySessions = grouped[day].slice().sort((a,b) => new Date(b.time) - new Date(a.time));
+      const label = formatDateLabel(new Date(day));
+      let html = `<div class="day-block">
+        <div class="day-label">${label} <span class="day-count">${daySessions.length}/${TARGET}</span></div>`;
+      daySessions.forEach(s => {
+        html += `<div class="session-row">
+          <span class="session-dot">●</span>
+          <span class="session-time">${formatTime(s.time)}</span>
+          ${s.manual ? '<span class="manual-tag-small">manuel</span>' : ''}
+          <button class="delete-btn" data-id="${s.id}">×</button>
+        </div>`;
+      });
+      html += '</div>';
+      hl.innerHTML += html;
+    });
+    // Delete buttons
+    hl.querySelectorAll('.delete-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = parseInt(btn.dataset.id);
+        sessions = sessions.filter(s => s.id !== id);
+        save(); render();
+      });
+    });
+  }
+}
+
+// --- Actions ---
+document.getElementById('btn-now').addEventListener('click', () => {
+  sessions.push({ id: Date.now(), time: new Date() });
+  save(); render();
+});
+
+// Manual panel
+const manualPanel = document.getElementById('manual-panel');
+const manualHourEl = document.getElementById('manual-hour');
+const manualMinEl = document.getElementById('manual-min');
+const manualError = document.getElementById('manual-error');
+const manualSuccess = document.getElementById('manual-success');
+
+document.getElementById('btn-manual-open').addEventListener('click', () => {
+  const now = new Date();
+  manualHourEl.value = pad(now.getHours());
+  manualMinEl.value = pad(now.getMinutes());
+  manualError.classList.add('hidden');
+  manualSuccess.classList.add('hidden');
+  manualPanel.classList.remove('hidden');
+
+  // Build shortcut buttons
+  const row = document.getElementById('shortcut-row');
+  row.innerHTML = '';
+  [5, 10, 20, 30, 45, 60].forEach(mins => {
+    const t = new Date(Date.now() - mins * 60000);
+    const btn = document.createElement('button');
+    btn.className = 'shortcut-btn';
+    btn.textContent = mins >= 60 ? 'il y a 1h' : `il y a ${mins}min`;
+    btn.addEventListener('click', () => {
+      manualHourEl.value = pad(t.getHours());
+      manualMinEl.value = pad(t.getMinutes());
+      manualError.classList.add('hidden');
+    });
+    row.appendChild(btn);
+  });
+});
+
+document.getElementById('btn-cancel').addEventListener('click', () => {
+  manualPanel.classList.add('hidden');
+});
+
+document.getElementById('btn-confirm').addEventListener('click', () => {
+  const h = parseInt(manualHourEl.value, 10);
+  const m = parseInt(manualMinEl.value, 10);
+  const now = new Date();
+
+  if (isNaN(h) || isNaN(m) || h < 0 || h > 23 || m < 0 || m > 59) {
+    manualError.textContent = 'Heure invalide. Utilise le format HH:MM (ex: 14:30)';
+    manualError.classList.remove('hidden');
+    return;
+  }
+  const entryTime = new Date(now);
+  entryTime.setHours(h, m, 0, 0);
+  if (entryTime > now) {
+    manualError.textContent = "Tu ne peux pas entrer une tétée dans le futur.";
+    manualError.classList.remove('hidden');
+    return;
+  }
+  sessions.push({ id: Date.now(), time: entryTime, manual: true });
+  save();
+  manualError.classList.add('hidden');
+  manualSuccess.classList.remove('hidden');
+  setTimeout(() => {
+    manualPanel.classList.add('hidden');
+    manualSuccess.classList.add('hidden');
+    render();
+  }, 1500);
+  render();
+});
+
+// Schedule toggle
+document.getElementById('schedule-toggle').addEventListener('click', () => {
+  scheduleOpen = !scheduleOpen;
+  render();
+});
+
+// Auto-refresh every 30s
+setInterval(render, 30000);
+
+// Initial render
+render();
+</script>
+</body>
+</html>
